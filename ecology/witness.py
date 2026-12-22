@@ -46,17 +46,21 @@ class Witness:
         return Proposal((self.id, *cosigners), changes, note)
 
     # encounters
-    def attest(self, world: World, trace_id: str, outcome: str, note: str = "") -> Proposal:
+    def attest(self, world: World, trace_id: str, outcome: str, note: str = "",
+               mode: str = "read") -> Proposal:
         """Witness a trace by reading or reviewing it, as a human would.
 
-        `outcome` is the witness's own judgement: "pass" grounds the trace,
-        anything else records the encounter without grounding it.
+        `outcome` is the witness's own judgement: "pass" grounds a trace,
+        "dispute" on a claim stops it being grounded while the witness is
+        live, anything else records the encounter without grounding.
+        `mode` says how: "read", "ran" or "formally-checked", so a careful
+        reading never passes for a proof.
         """
         if trace_id not in world.bodies:
             raise KeyError(trace_id)
         return self.propose([
             {"op": "relate", "source": self.id, "target": trace_id, "relation": "witnessed",
-             "attrs": {"outcome": outcome, "mode": "attested", "note": note}},
+             "attrs": {"outcome": outcome, "mode": mode, "note": note}},
         ], note=f"{self.id} attests {trace_id}: {outcome}")
 
     def encounter(self, world: World, trace_id: str, timeout: int = 240) -> Proposal:
@@ -87,6 +91,6 @@ class Witness:
              "attrs": {"form": "run", "of": trace_id, "exit_code": rc, "seconds": seconds,
                        "stdout_sha256": digest, "stdout_tail": tail, "stderr_tail": err[-400:]}},
             {"op": "relate", "source": self.id, "target": trace_id, "relation": "witnessed",
-             "attrs": {"outcome": outcome, "record": run_id}},
+             "attrs": {"outcome": outcome, "mode": "ran", "record": run_id}},
             {"op": "relate", "source": run_id, "target": trace_id, "relation": "records"},
         ], note=f"{self.id} ran {trace_id}: {outcome}")

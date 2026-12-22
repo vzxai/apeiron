@@ -24,7 +24,8 @@ from .world import World
 
 ROOT = Path(__file__).resolve().parents[1]
 SEED = ROOT / "data" / "seed.jsonl"
-WORLD = ROOT / "data" / "world.jsonl"
+import os
+WORLD = Path(os.environ.get("ECOLOGY_WORLD", ROOT / "data" / "world.jsonl"))
 PROGRAMS = ROOT / "traces" / "programs"
 
 
@@ -50,6 +51,7 @@ def main(argv=None) -> None:
     p = sub.add_parser("run"); p.add_argument("program"); p.add_argument("--as", dest="who", required=True)
     p = sub.add_parser("attest"); p.add_argument("trace"); p.add_argument("outcome")
     p.add_argument("--as", dest="who", required=True); p.add_argument("--note", default="")
+    p.add_argument("--mode", default="read", choices=["read", "ran", "formally-checked"])
     p = sub.add_parser("propose"); p.add_argument("file"); p.add_argument("--as", dest="who", required=True)
     p.add_argument("--with", dest="cosigners", nargs="*", default=[])
     p = sub.add_parser("history"); p.add_argument("--last", type=int, default=20)
@@ -81,7 +83,7 @@ def main(argv=None) -> None:
         pid = a.program if a.program.startswith("trace:") else "trace:program:" + a.program
         report(merge(w, [Witness(a.who, root=PROGRAMS).encounter(w, pid)]))
     elif a.cmd == "attest":
-        report(merge(w, [Witness(a.who).attest(w, a.trace, a.outcome, a.note)]))
+        report(merge(w, [Witness(a.who).attest(w, a.trace, a.outcome, a.note, a.mode)]))
     elif a.cmd == "propose":
         changes = json.loads(Path(a.file).read_text())
         report(merge(w, [Proposal((a.who, *a.cosigners), changes)]))

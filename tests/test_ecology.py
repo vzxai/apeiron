@@ -105,3 +105,14 @@ def test_seed_loads_and_replays():
     progs = [b for b, v in w.bodies.items() if v.get("form") == "program"]
     assert len(progs) == 165
     assert all(w.bodies[p]["present"] for p in progs)
+
+
+def test_dispute_blocks_grounding_while_disputer_is_live():
+    w = small_world()
+    a, b = Witness("agent:a"), Witness("agent:b")
+    merge(w, [a.attest(w, "trace:q", "pass")])
+    assert "claim:y" in w.grounded()
+    merge(w, [b.attest(w, "claim:y", "dispute", "step 3 assumes what it proves")])
+    assert "claim:y" not in w.grounded()
+    w.record("withdraw", "human:s", {"id": "agent:b"})
+    assert "claim:y" in w.grounded()

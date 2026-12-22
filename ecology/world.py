@@ -110,8 +110,8 @@ class World:
 
         A source is grounded while live. A trace is grounded when a live
         witness has witnessed it with a passing outcome. A claim is grounded
-        when some grounded body backs it and every claim it depends on is
-        grounded.
+        when some grounded body backs it, every claim it depends on is
+        grounded, and no live witness disputes it.
         """
         g: set[str] = set()
         for b, v in self.bodies.items():
@@ -128,11 +128,14 @@ class World:
                         break
         claims = [b for b, v in self.bodies.items()
                   if v["kind"] == "claim" and b not in self.withdrawn]
+        contested = {c for c in claims if any(
+            r["relation"] == "witnessed" and r.get("outcome") == "dispute"
+            and self.live(r["source"]) for r in self.inn[c])}
         changed = True
         while changed:
             changed = False
             for c in claims:
-                if c in g:
+                if c in g or c in contested:
                     continue
                 backed = any(r["source"] in g for r in self.inn[c]
                              if r["relation"] == "backs")

@@ -13,6 +13,7 @@ Three findings from the research shape these rules:
 from __future__ import annotations
 
 import itertools
+import uuid
 from dataclasses import dataclass, field
 from typing import Callable
 
@@ -29,7 +30,7 @@ class Proposal:
     signers: tuple[str, ...]
     changes: list[dict]
     note: str = ""
-    id: str = field(default_factory=lambda: f"proposal:{next(_ids)}")
+    id: str = field(default_factory=lambda: f"proposal:{uuid.uuid4().hex[:12]}")
 
 
 @dataclass
